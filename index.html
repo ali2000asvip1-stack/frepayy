@@ -36,7 +36,7 @@ nav button.on{background:var(--in);color:var(--acc)}nav svg{width:22px;height:22
 .warn{background:#3a2d10;color:#eeb94f;border-radius:18px;padding:16px;margin-top:14px}
 .link{color:var(--acc)}.link.no{color:#ff8a8a}
 </style><script src="https://telegram.org/js/telegram-web-app.js"></script></head><body>
-<header><svg viewBox="0 0 64 64" role="img" aria-label="Olmos"><path fill="#7fe3ff" d="M16 8h32l14 17-30 33L2 25z"/><path fill="#d8f8ff" d="M16 8l8 17H2zM24 25l8-17 8 17z"/><path fill="#43c4f5" d="M16 8h16l-8 17zM32 8h16l-8 17z"/><path fill="#b5f0ff" d="M48 8l14 17H40z"/><path fill="#38b6f0" d="M2 25h22l8 33z"/><path fill="#7fe3ff" d="M24 25h16l-8 33z"/><path fill="#1a82d8" d="M40 25h22L32 58z"/><path fill="none" stroke="#e8fbff" stroke-width="1" d="M16 8h32l14 17-30 33L2 25zM2 25h60M24 25l8 33 8-33"/><path fill="#fff" d="M14 10l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg>Frepayy</header><canvas id="snow" aria-hidden="true"></canvas>
+<header><svg viewBox="0 0 64 64" role="img" aria-label="Olmos"><path fill="#7fe3ff" d="M16 8h32l14 17-30 33L2 25z"/><path fill="#d8f8ff" d="M16 8l8 17H2zM24 25l8-17 8 17z"/><path fill="#43c4f5" d="M16 8h16l-8 17zM32 8h16l-8 17z"/><path fill="#b5f0ff" d="M48 8l14 17H40z"/><path fill="#38b6f0" d="M2 25h22l8 33z"/><path fill="#7fe3ff" d="M24 25h16l-8 33z"/><path fill="#1a82d8" d="M40 25h22L32 58z"/><path fill="none" stroke="#e8fbff" stroke-width="1" d="M16 8h32l14 17-30 33L2 25zM2 25h60M24 25l8 33 8-33"/><path fill="#fff" d="M14 10l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg>Frepayy<button id="adm" hidden style="margin-left:auto;padding:8px 14px;font:800 14px Manrope,sans-serif;background:var(--acc);color:#1d0f07">Admin</button></header><canvas id="snow" aria-hidden="true"></canvas>
 <main id="app"><p>Yuklanmoqda…</p></main><button id="buy" class="acc" hidden></button><nav id="nav"></nav>
 <script>
 const toast=m=>{const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top,0px));background:#f4f4f5;color:#141416;padding:14px;border-radius:14px;z-index:99';document.body.append(d);setTimeout(()=>d.remove(),2500)};
@@ -70,30 +70,33 @@ if(u=='/api/history')return[...O].reverse();
 if(u=='/api/order'){const t=body.game=='topup',price=t?0:GM[body.game].packs[body.pack].price;
 const o={...body,id:Date.now()%1000000,price,amount:t?body.sum:price,status:'wait',card:'5614 6849 0209 7383',owner:'A/N'};O.push(o);save();return o}
 return O.find(o=>'/api/order/'+o.id==u)}
-if(!API_URL||!window.Telegram?.WebApp?.initData){
-if(u=='/api/catalog')return{games:GM,balance:0,id:'Bot orqali oching',support:'xusumatsiz_oka',card:'5614 6849 0209 7383',owner:'A/N'};
+const init=window.Telegram?.WebApp?.initData;
+const base={games:GM,support:'xusumatsiz_oka',card:'5614 6849 0209 7383',owner:'A/N'};
+if(!init){
+if(u=='/api/catalog')return{...base,balance:0,id:'Bot orqali oching'};
 if(u=='/api/history')return[];
-toast('Server ulanmagan yoki ilova botdan ochilmagan');throw Error('offline')}
-const r=await fetch(API_URL+u,{method:body?'POST':'GET',headers:{'x-init-data':window.Telegram?.WebApp?.initData||'','content-type':'application/json'},body:body&&JSON.stringify(body)});
-if(!API_URL||!r.ok)throw Error('api');
+toast('Ilovani bot orqali oching');throw Error('Ilovani bot orqali oching')}
+// text/plain: Apps Script CORS preflight qabul qilmaydi
+const r=await fetch(API_URL,{method:'POST',headers:{'content-type':'text/plain;charset=utf-8'},body:JSON.stringify({path:u,initData:init,body})});
+if(!r.ok)throw Error('Server javob bermadi');
 const d=await r.json();
-if(u=='/api/catalog'){bal=d.balance;return{games:GM,balance:d.balance,id:d.id,support:'xusumatsiz_oka',card:'5614 6849 0209 7383',owner:'A/N'}}
+if(d.error){toast(d.error);throw Error(d.error)}
+if(u=='/api/catalog'){const adm=$('adm');adm.hidden=!d.admin;adm.textContent='Admin ('+d.pending+')';return{...base,...d}}
 return d}
-function act(id,a){const o=O.find(x=>x.id==id);
-if(a=='no')o.status='rejected';
-if(a=='ok'){bal+=o.amount;if(o.game=='topup')o.status='done';else if(bal>=o.price){bal-=o.price;o.status='check'}else o.status='rejected'}
-if(a=='sent')o.status='done';
-if(a=='back'){bal+=o.price;o.status='failed'}
-badge();panel()}
-function badge(){$('adm').textContent='Admin ('+O.filter(o=>o.status=='wait'||o.status=='check').length+')'}
-function panel(){const p=$('panel');p.hidden=false;
+async function panel(){const p=$('panel');p.hidden=false;
+const head='<h1>Admin paneli</h1><button class="row" id="close">Yopish<span>×</span></button><button class="row" id="re">Yangilash<span>↻</span></button>';
+const bind=()=>{$('close').onclick=()=>{p.hidden=true;home()};$('re').onclick=panel};
+p.innerHTML=head+'<p>Yuklanmoqda…</p>';bind();
+let L;try{L=await api('/api/admin/list')}catch(e){p.innerHTML=head+'<p>Ro‘yxat yuklanmadi. «Yangilash»ni bosing.</p>';bind();return}
 const btn=(o,a,t)=>`<button class="acc" data-a="${a}" data-o="${o.id}">${t}</button>`;
-p.innerHTML='<h1>Admin paneli</h1><button class="row" id="close">Yopish<span>×</span></button>'+([...O].reverse().map(o=>{const g=o.game!='topup'&&GM[o.game];return`<div class="box"><b>#${o.id} ${g?g.name+', '+g.packs[o.pack].q:'Balans to‘ldirish'}</b>${g?`<p>O‘yinchi ID: ${esc(o.player)}<br>Narxi: ${sum(o.price)}</p>`:''}<p>${o.amount?'Kartaga: '+sum(o.amount):'Balansdan xarid'}<br>${ST[o.status]}</p>${o.status=='wait'?btn(o,'ok','✅ Tasdiqlash')+btn(o,'no','❌ Rad etish'):o.status=='check'?btn(o,'sent','✅ Yuborildi')+btn(o,'back','↩️ Pulni qaytarish'):''}</div>`}).join('')||'<p>Hali so‘rov yo‘q.</p>');
-$('close').onclick=()=>{p.hidden=true;if(!document.getElementById('st'))home()};
-p.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.o,b.dataset.a))}
-document.body.insertAdjacentHTML('beforeend','<button id="adm" style="position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:60;padding:10px 14px">Admin (0)</button><div id="panel" hidden style="position:fixed;top:0;right:0;bottom:0;left:0;background:var(--bg);overflow:auto;padding:16px;z-index:70"></div>');
+p.innerHTML=head+(L.map(o=>{const g=o.game!='topup'&&GM[o.game];return`<div class="box"><b>#${o.id} ${g?g.name+', '+g.packs[o.pack].q:'Balans to‘ldirish'}</b><p>Mijoz: ${esc(o.name)} ${o.username?'@'+esc(o.username):''}<br>Telegram ID: ${esc(o.uid)}${g?`<br>O‘yin ID: ${esc(o.player)}<br>Narxi: ${sum(o.price)}`:''}<br>${o.amount?'Kartaga: <b>'+sum(o.amount)+'</b>':'Balansdan xarid'}<br>${ST[o.status]}</p>${o.status=='wait'?btn(o,'ok','✅ Tasdiqlash')+btn(o,'no','❌ Rad etish'):o.status=='check'?btn(o,'sent','✅ Yuborildi')+btn(o,'back','↩️ Pulni qaytarish'):''}</div>`}).join('')||'<p>Hali so‘rov yo‘q.</p>');
+bind();
+// ikki marta bosish: adashib tasdiqlamaslik uchun
+p.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Ishonchingiz komilmi? Yana bosing';return}
+b.disabled=true;try{await api('/api/admin/act',{id:b.dataset.o,a:b.dataset.a})}catch(e){toast(e.message)}panel()})}
+document.body.insertAdjacentHTML('beforeend','<div id="panel" hidden style="position:fixed;top:0;right:0;bottom:0;left:0;background:var(--bg);overflow:auto;padding:16px;z-index:70"></div>');
+$('adm').onclick=panel;
 window.Telegram?.WebApp?.ready?.();
-$('adm').style.display='none'; // admin botda tasdiqlaydi
 const on=(sel,f)=>document.querySelectorAll(sel).forEach(b=>b.onclick=()=>f(b.dataset,b));
 function view(html,tab){clearInterval(timer);cur=html;buy.hidden=true;app.innerHTML=html;scrollTo(0,0);
 [...$('nav').children].forEach((b,i)=>{b.className=i==tab?'on':'';b.onclick=()=>NAV[i][2]()})}
@@ -124,7 +127,7 @@ on('#sheet [data-v]',d=>{val=+d.v;$('s').value='';mark()});$('s').oninput=()=>{v
 $('back').onclick=methods;$('go').onclick=()=>{if(val<3000||val>5e6)return tg.showAlert('Summa 3 000 dan 5 000 000 so‘mgacha bo‘lsin');cards()}};
 const cards=()=>{draw('Kartani tanlang',`<p>Summa: ${sum(val)}</p>${row('id="c"','•••• '+D.card.slice(-4),esc(D.owner))}<button class="link" id="back">‹ Summani o‘zgartirish</button>`);$('back').onclick=amounts;$('c').onclick=()=>{close();order({game:'topup',sum:val})}};
 methods()}
-async function order(body){buy.disabled=true;try{pay(await api('/api/order',body))}catch(e){tg.showAlert('Buyurtma ochilmadi. Qayta urinib ko‘ring.')}buy.disabled=false}
+async function order(body){buy.disabled=true;try{pay(await api('/api/order',body))}catch(e){tg.showAlert('Buyurtma ochilmadi: '+e.message)}buy.disabled=false}
 const ST={wait:'Tasdiq kutilmoqda',paid:'Yuborilmoqda',done:'Bajarildi ✓',failed:'Bo‘lmadi, pul balansda',check:'Yuborilmoqda',expired:'Vaqti tugagan',rejected:'Rad etildi'};
 function pay(o){
 $('sheet')?.remove();buy.hidden=true;
@@ -146,7 +149,7 @@ const g=GM[o.game],info=g?` ${g.name}: ${g.packs[o.pack].q} ${g.packs[o.pack].u|
 const link='https://t.me/xusumatsiz_oka?text='+encodeURIComponent(`So‘rov #${o.id}, ${o.amount} so'm.${info} Chekni yuboryapman.`);
 if(o.amount)$('ok').href=link;
 $('ok').onclick=e=>{const w=window.Telegram?.WebApp;if(o.amount&&w?.initData){e.preventDefault();w.openTelegramLink(link)}setTimeout(()=>{close();hist()})};
-$('no').onclick=async()=>{const r=await api('/api/order/'+o.id);if(r.status=='wait')r.status='expired';save();badge();close();home()}}
+$('no').onclick=async()=>{try{if(API_URL)await api('/api/cancel',{id:o.id});else{const r=await api('/api/order/'+o.id);if(r.status=='wait')r.status='expired';save()}}catch(e){}close();home()}}
 async function hist(){const h=await api('/api/history');view('<h1>Tarix</h1>'+(h.length?h.map(o=>{const g=D.games[o.game];return`<div class="box"><b>${g?g.name+' '+g.packs[o.pack].q+(isNaN(g.packs[o.pack].q)?'':' '+(g.packs[o.pack].u||g.unit)):'Balans to‘ldirish'}</b><p>${sum(g?o.price:o.amount)}, ${ST[o.status]}</p></div>`}).join(''):'<p>Hali buyurtma yo‘q. Do‘kondan birinchi paketni tanlang.</p>'),2)}
 async function profile(){await load();view(`<h1>Profil</h1><button class="row" data-id>ID: ${D.id}<span>Nusxalash</span></button><div class="box"><small>Balans</small><div class="big">${sum(D.balance)}</div></div><button class="row" data-top>Pul qo‘shish<span>›</span></button>${help()}`,3);
 on('[data-top]',topup);on('[data-id]',()=>navigator.clipboard?.writeText(String(D.id)).catch(()=>{}))}
@@ -166,5 +169,5 @@ cx.stroke();cx.restore()}
 requestAnimationFrame(snow)}
 
 requestAnimationFrame(snow);
-home();
+home().catch(()=>{app.innerHTML='<p>Server bilan aloqa yo‘q. Ilovani yopib qayta oching.</p>'});
 </script></body></html>
