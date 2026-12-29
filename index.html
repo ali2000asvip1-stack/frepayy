@@ -81,7 +81,7 @@ const r=await fetch(API_URL,{method:'POST',headers:{'content-type':'text/plain;c
 if(!r.ok)throw Error('Server javob bermadi');
 const d=await r.json();
 if(d.error){toast(d.error);throw Error(d.error)}
-if(u=='/api/catalog'){const adm=$('adm');adm.hidden=!d.admin;adm.textContent='Admin ('+d.pending+')';return{...base,...d}}
+if(u=='/api/catalog'){showAdm(d);try{localStorage.setItem(catKey(),JSON.stringify(d))}catch(e){}return{...base,...d}}
 return d}
 async function panel(){const p=$('panel');p.hidden=false;
 const head='<h1>Admin paneli</h1><button class="row" id="close">Yopish<span>×</span></button><button class="row" id="re">Yangilash<span>↻</span></button>';
@@ -100,11 +100,17 @@ window.Telegram?.WebApp?.ready?.();
 const on=(sel,f)=>document.querySelectorAll(sel).forEach(b=>b.onclick=()=>f(b.dataset,b));
 function view(html,tab){clearInterval(timer);cur=html;buy.hidden=true;app.innerHTML=html;scrollTo(0,0);
 [...$('nav').children].forEach((b,i)=>{b.className=i==tab?'on':'';b.onclick=()=>NAV[i][2]()})}
-const load=async()=>D=await api('/api/catalog');
+const catKey=()=>'frepayy_cat_'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'');
+const showAdm=d=>{const a=$('adm');a.hidden=!d.admin;a.textContent='Admin ('+d.pending+')'};
+// oxirgi ma'lumot darrov ko'rsatiladi, server javobi fonda yangilaydi
+const load=async()=>{let c;if(API_URL&&window.Telegram?.WebApp?.initData)try{c=JSON.parse(localStorage.getItem(catKey()))}catch(e){}
+if(!c)return D=await api('/api/catalog');
+showAdm(c);D={games:GM,support:'xusumatsiz_oka',card:'5614 6849 0209 7383',owner:'A/N',...c};
+api('/api/catalog').then(d=>{D=d;document.querySelectorAll('[data-bal]').forEach(e=>e.textContent=sum(d.balance))}).catch(()=>{});return D};
 const card=([k,g])=>`<button class="item" data-k="${k}">${tile(k)}${g.name}<small>${sum(Math.min(...g.packs.map(p=>p.price)))} dan</small></button>`;
 const help=()=>D.support?`<a class="row" href="https://t.me/${esc(D.support)}">Yordam markazi<span>›</span></a>`:'';
 const line=(cls,attr,t,s,p)=>`<button class="row ${cls}" ${attr}><span class="l"><svg viewBox="-6 -6 36 36" fill="none" stroke="currentColor" stroke-width="2"><path d="${p}"/></svg><span>${t}<small>${s}</small></span></span><span>›</span></button>`;
-async function home(){await load();view(`<div class="box"><div class="head"><small>Balansingiz</small><small>⚡ Tasdiqdan so‘ng yetkaziladi</small></div><div class="big" style="font-size:40px">${sum(D.balance)}</div><button class="pill" data-top>+ To‘ldirish</button></div>${line('hot','data-shop','Do‘konni ochish','O‘yinlar va Telegram Stars',NAV[1][1])}${line('','data-top','Balansni to‘ldirish','Karta orqali, admin tasdiqlaydi','M3 6h18v13H3zM15 12h6')}<div class="head"><h2>Ommabop mahsulotlar</h2><button data-shop>Barchasi ›</button></div><div class="scroll">${Object.entries(D.games).slice(0,5).map(card).join('')}</div>${D.support?`<a class="row" href="https://t.me/${esc(D.support)}"><span>Yordam kerakmi?<small>Bizga yozing</small></span><span>›</span></a>`:''}`,0);
+async function home(){await load();view(`<div class="box"><div class="head"><small>Balansingiz</small><small>⚡ Tasdiqdan so‘ng yetkaziladi</small></div><div class="big" data-bal style="font-size:40px">${sum(D.balance)}</div><button class="pill" data-top>+ To‘ldirish</button></div>${line('hot','data-shop','Do‘konni ochish','O‘yinlar va Telegram Stars',NAV[1][1])}${line('','data-top','Balansni to‘ldirish','Karta orqali, admin tasdiqlaydi','M3 6h18v13H3zM15 12h6')}<div class="head"><h2>Ommabop mahsulotlar</h2><button data-shop>Barchasi ›</button></div><div class="scroll">${Object.entries(D.games).slice(0,5).map(card).join('')}</div>${D.support?`<a class="row" href="https://t.me/${esc(D.support)}"><span>Yordam kerakmi?<small>Bizga yozing</small></span><span>›</span></a>`:''}`,0);
 copy();on('[data-k]',d=>product(d.k));on('[data-top]',topup);on('[data-shop]',shop)}
 async function shop(){await load();view(`<h1>Do‘kon</h1><div class="grid">${Object.entries(D.games).map(card).join('')}</div>`,1);on('[data-k]',d=>product(d.k))}
 function product(k){const g=D.games[k],st=k=='stars';let sel=0;
@@ -151,7 +157,7 @@ if(o.amount)$('ok').href=link;
 $('ok').onclick=e=>{const w=window.Telegram?.WebApp;if(o.amount&&w?.initData){e.preventDefault();w.openTelegramLink(link)}setTimeout(()=>{close();hist()})};
 $('no').onclick=async()=>{try{if(API_URL)await api('/api/cancel',{id:o.id});else{const r=await api('/api/order/'+o.id);if(r.status=='wait')r.status='expired';save()}}catch(e){}close();home()}}
 async function hist(){const h=await api('/api/history');view('<h1>Tarix</h1>'+(h.length?h.map(o=>{const g=D.games[o.game];return`<div class="box"><b>${g?g.name+' '+g.packs[o.pack].q+(isNaN(g.packs[o.pack].q)?'':' '+(g.packs[o.pack].u||g.unit)):'Balans to‘ldirish'}</b><p>${sum(g?o.price:o.amount)}, ${ST[o.status]}</p></div>`}).join(''):'<p>Hali buyurtma yo‘q. Do‘kondan birinchi paketni tanlang.</p>'),2)}
-async function profile(){await load();view(`<h1>Profil</h1><button class="row" data-id>ID: ${D.id}<span>Nusxalash</span></button><div class="box"><small>Balans</small><div class="big">${sum(D.balance)}</div></div><button class="row" data-top>Pul qo‘shish<span>›</span></button>${help()}`,3);
+async function profile(){await load();view(`<h1>Profil</h1><button class="row" data-id>ID: ${D.id}<span>Nusxalash</span></button><div class="box"><small>Balans</small><div class="big" data-bal>${sum(D.balance)}</div></div><button class="row" data-top>Pul qo‘shish<span>›</span></button>${help()}`,3);
 on('[data-top]',topup);on('[data-id]',()=>navigator.clipboard?.writeText(String(D.id)).catch(()=>{}))}
 // 3 qatlamli qor: uzoqdagi mayda, yaqindagisi aylanadigan qor uchquni
 const cv=$('snow'),cx=cv.getContext('2d'),R=Math.random;
