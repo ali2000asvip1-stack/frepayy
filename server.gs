@@ -19,6 +19,7 @@ function book(){
   return b;
 }
 function doPost(e){
+  if(e.parameter&&e.parameter.tg)return tg(e);
   var out,lock=LockService.getScriptLock(),notes=[];
   try{
     var q=JSON.parse(e.postData.contents),u=check(q.initData);
