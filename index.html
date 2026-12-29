@@ -142,13 +142,14 @@ const cp=v=>`<button class="cp" data-cp="${v}" aria-label="Nusxalash">⧉</butto
 const kv=(k,v,c='')=>`<div class="kv"><small>${k}</small><b>${v}</b>${c}</div>`;
 s.innerHTML=`<div class="sh" role="dialog"><div class="head"><h2>${o.amount?'To‘lov ko‘rsatmasi':'Buyurtma'}</h2><button id="x" aria-label="Yopish">✕</button></div>${o.amount?`
 <div class="box mid"><p>To‘liq shu summani o‘tkazing</p><div class="big">${sum(o.amount)}</div></div>
-<div class="box">${kv('Karta raqami',esc(o.card),cp(o.card.replace(/ /g,'')))}${kv('Karta egasi',esc(o.owner))}${kv('Aniq summa',o.amount.toLocaleString('ru-RU'),cp(o.amount))}</div>
-<button class="acc" data-cp="${o.card.replace(/ /g,'')}">Kartani nusxalash</button>
+<div class="box"><div class="kv" id="cardrow" role="button" tabindex="0" style="cursor:pointer" data-card="${esc(o.card.replace(/ /g,''))}"><small>Karta raqami</small><b>${esc(o.card)}</b><span class="cp">⧉</span></div>${kv('Karta egasi',esc(o.owner))}${kv('Aniq summa',o.amount.toLocaleString('ru-RU'),cp(o.amount))}</div>
+<a class="acc" id="ok" target="_blank" rel="noopener" style="display:block;text-align:center;border-radius:20px;padding:14px;text-decoration:none">✓ To‘ladim, chek yuborish</a>
 <div class="warn">Aynan ${sum(o.amount)} o‘tkazing. To‘lov tasdiqlangach, ${o.game&&o.game!='topup'?'buyurtmangiz bajariladi':'balansingizga qo‘shiladi'}.</div>
 <button class="link" id="how">To‘lov bo‘yicha instruksiya</button><p id="steps" hidden>1. Karta raqamini nusxalang. 2. Bank ilovasida aniq summani o‘tkazing. 3. «To‘ladim, chek yuborish»ni bosib, chekni adminga yuboring.</p>`:`<p>So‘rov adminga yuborildi. Balansdan: ${sum(o.price)}</p>`}
-${o.amount?`<a class="acc" id="ok" target="_blank" rel="noopener" style="display:block;text-align:center;border-radius:20px;padding:14px;text-decoration:none">✓ To‘ladim, chek yuborish</a>`:`<button class="acc" id="ok">Tushunarli</button>`}<button class="link no" id="no">Bekor qilish</button></div>`;
+${o.amount?'':`<button class="acc" id="ok">Tushunarli</button>`}<button class="link no" id="no">Bekor qilish</button></div>`;
 const close=()=>s.remove();
 s.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{navigator.clipboard?.writeText(b.dataset.cp).catch(()=>{});b.textContent=b.classList.contains('acc')?'Nusxalandi ✓':'✓'});
+if(o.amount)$('cardrow').onclick=function(){navigator.clipboard?.writeText(this.dataset.card).catch(()=>{});this.querySelector('.cp').textContent='✓'};
 if(o.amount)$('how').onclick=()=>$('steps').hidden=!$('steps').hidden;
 $('x').onclick=close;
 const g=GM[o.game],info=g?` ${g.name}: ${g.packs[o.pack].q} ${g.packs[o.pack].u||''}. ID: ${o.player}.`:' Balans to‘ldirish.';
