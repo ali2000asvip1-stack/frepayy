@@ -23,6 +23,7 @@ function doPost(e){
   var out,lock=LockService.getScriptLock(),notes=[];
   try{
     var q=JSON.parse(e.postData.contents),u=check(q.initData);
+    if(!obuna(u.id))return ContentService.createTextOutput(JSON.stringify({error:"Avval guruhga qo'shiling",sub:GURUH_LINK})).setMimeType(ContentService.MimeType.JSON);
     lock.waitLock(20000);
     out=route(q.path,q.body||{},u,notes);
     SpreadsheetApp.flush();

@@ -80,6 +80,7 @@ toast('Ilovani bot orqali oching');throw Error('Ilovani bot orqali oching')}
 const r=await fetch(API_URL,{method:'POST',headers:{'content-type':'text/plain;charset=utf-8'},body:JSON.stringify({path:u,initData:init,body})});
 if(!r.ok)throw Error('Server javob bermadi');
 const d=await r.json();
+if(d.sub){qulf(d.sub);throw Error(d.error)}
 if(d.error){toast(d.error);throw Error(d.error)}
 if(u=='/api/catalog'){showAdm(d);try{localStorage.setItem(catKey(),JSON.stringify(d))}catch(e){}return{...base,...d}}
 return d}
@@ -101,6 +102,12 @@ const on=(sel,f)=>document.querySelectorAll(sel).forEach(b=>b.onclick=()=>f(b.da
 function view(html,tab){clearInterval(timer);cur=html;buy.hidden=true;app.innerHTML=html;scrollTo(0,0);
 [...$('nav').children].forEach((b,i)=>{b.className=i==tab?'on':'';b.onclick=()=>NAV[i][2]()})}
 const catKey=()=>'dost_cat_'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'');
+// guruhga a'zo bo'lmaganlar uchun to'liq ekranli qulf
+function qulf(link){if($('qulf'))return;
+document.body.insertAdjacentHTML('beforeend','<div id="qulf" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:24px;text-align:center"><h1>Guruhga qo‘shiling</h1><p>Botdan foydalanish uchun guruhimizga a’zo bo‘ling.</p><button class="acc" id="qj">📢 Guruhga qo‘shilish</button><button class="acc" id="qt">✅ Tekshirish</button></div>');
+$('qj').onclick=()=>{const w=window.Telegram?.WebApp;w?.openTelegramLink?w.openTelegramLink(link):location.href=link};
+$('qt').onclick=async()=>{const r=await fetch(API_URL,{method:'POST',headers:{'content-type':'text/plain;charset=utf-8'},body:JSON.stringify({path:'/api/catalog',initData:window.Telegram.WebApp.initData})}).then(r=>r.json()).catch(()=>({error:'Server javob bermadi'}));
+r.error?toast(r.sub?'Siz hali guruhga qo‘shilmadingiz':r.error):location.reload()}}
 const showAdm=d=>{const a=$('adm');a.hidden=!d.admin;a.textContent='Admin ('+d.pending+')'};
 // oxirgi ma'lumot darrov ko'rsatiladi, server javobi fonda yangilaydi
 const load=async()=>{let c;if(API_URL&&window.Telegram?.WebApp?.initData)try{c=JSON.parse(localStorage.getItem(catKey()))}catch(e){}
